@@ -71,6 +71,19 @@ Full walkthrough: [`CANVAS_SETUP.md`](CANVAS_SETUP.md).
 
 ## Image
 
+GitHub Actions publishes the container image to
+`ghcr.io/<repository-owner>/equalify-iris-canvas`. A push to `main` publishes
+`latest` and a `sha-<full-commit-sha>` tag after CI passes. To publish a
+versioned image, run the **Docker build** workflow manually, select the
+desired ref, and enter a stable version such as `v1.2.3`. This publishes the
+version and SHA tags, but does not update `latest` or create a GitHub Release.
+Concurrent main builds can finish out of order, so deploy a tested image by
+digest rather than relying on a mutable tag.
+
+New GitHub container packages default to private. After the first publish,
+an administrator must change the package visibility to public in its settings
+if anonymous pulls are desired.
+
 ```bash
 docker build -t equalify-iris-canvas:0.1.0 .
 ```
