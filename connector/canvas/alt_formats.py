@@ -230,6 +230,29 @@ def html_to_plain_text(rendered: RenderedPage) -> str:
     return text
 
 
+def _epub_pagebreaks(body: str) -> str:
+    if "doc-pagebreak" not in body:
+        return body
+
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(body, "html.parser")
+    used_ids = {str(tag["id"]) for tag in soup.find_all(id=True)}
+    index = 1
+    for marker in soup.find_all(role="doc-pagebreak"):
+        types = str(marker.get("epub:type") or "").split()
+        if "pagebreak" not in types:
+            marker["epub:type"] = " ".join([*types, "pagebreak"])
+        if not marker.get("id"):
+            while f"epub-page-{index}" in used_ids:
+                index += 1
+            marker_id = f"epub-page-{index}"
+            marker["id"] = marker_id
+            used_ids.add(marker_id)
+            index += 1
+    return str(soup)
+
+
 def render_epub(rendered: RenderedPage) -> bytes:
     """Convert the canonical HTML into an EPUB3 file."""
     try:
@@ -259,7 +282,7 @@ def render_epub(rendered: RenderedPage) -> bytes:
     chapter.content = (
         "<html><head>"
         f"<title>{_escape(title)}</title></head>"
-        f"<body>{heading}{rendered.html}</body></html>"
+        f"<body>{heading}{_epub_pagebreaks(rendered.html)}</body></html>"
     )
     book.add_item(chapter)
     book.add_item(epub.EpubNcx())

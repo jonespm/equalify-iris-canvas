@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   proposing Python 3.12 or newer for that image.
 - Fix ePub downloads with EbookLib 0.21 by removing an unnecessary patch
   of an internal parser. The minimum EbookLib version is now 0.21.
+- Include Iris print-page markers in ePub page-list navigation.
 
 ### Changed: new name and repository
 
