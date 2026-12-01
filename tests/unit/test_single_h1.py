@@ -11,6 +11,7 @@ import io
 import re
 import zipfile
 
+import pytest
 from connector.canvas.alt_formats import (
     READER_TEMPLATE,
     document_heading,
@@ -44,10 +45,24 @@ def test_html_and_reader():
         assert _h1s(page) == 1 and "<h1>week1-water-cycle</h1>" in page
 
 
-def test_epub_chapter_is_not_empty_and_has_one_h1():
-    with zipfile.ZipFile(io.BytesIO(render_epub(WITH_H1))) as book:
+@pytest.mark.parametrize("page", [WITH_H1, WITHOUT_H1])
+def test_epub_chapter_is_not_empty_and_has_one_h1(page):
+    with zipfile.ZipFile(io.BytesIO(render_epub(page))) as book:
         chapter = book.read("EPUB/content.xhtml").decode("utf-8")
+        nav = book.read("EPUB/nav.xhtml").decode("utf-8")
     assert "Text" in chapter and _h1s(chapter) == 1
+    assert 'href="content.xhtml"' in nav
+
+
+def test_epub_preserves_page_list_navigation():
+    page = RenderedPage(
+        title="Reading",
+        html='<h1>Reading</h1><span epub:type="pagebreak" id="page-7" aria-label="7"></span><p>Text</p>',
+    )
+    with zipfile.ZipFile(io.BytesIO(render_epub(page))) as book:
+        nav = book.read("EPUB/nav.xhtml").decode("utf-8")
+    assert 'epub:type="page-list"' in nav
+    assert 'href="content.xhtml#page-7"' in nav
 
 
 def test_braille_title_line_only_when_the_body_has_no_heading():

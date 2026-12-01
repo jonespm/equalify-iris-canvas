@@ -154,6 +154,9 @@ endpoints the connector consumes.
 
 ## Quick start (local dev)
 
+Python 3.13 is required and covered by CI. The Docker image also uses
+Python 3.13.
+
 ```bash
 cp .env.example .env
 # Fill in IRIS_API_TOKEN (and IRIS_API_BASE_URL unless Iris is on this

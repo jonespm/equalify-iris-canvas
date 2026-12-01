@@ -33,7 +33,7 @@ def _get_redis_pool() -> redis.ConnectionPool:
     return _redis_pool
 
 
-async def get_redis_client() -> AsyncGenerator[Any, None]:
+async def get_redis_client() -> AsyncGenerator[Any]:
     """FastAPI dependency: yield a Redis client from the shared pool.
 
     The client returns to the pool automatically when the request scope

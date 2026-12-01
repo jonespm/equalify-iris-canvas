@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Canvas LTI connector for Equalify Iris — turns Canvas course PDFs into accessible Canvas Pages and alternate formats"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.13,<3.14"
 authors = [{ name = "Equalify Reflow contributors" }]
 dependencies = [
     # Web + config
@@ -36,7 +36,8 @@ dependencies = [
     # The "Markdown" alt format, which Iris (HTML-native) no longer supplies.
     "markdownify>=0.13",
     # Alt-format generators
-    "ebooklib>=0.18",
+    # 0.20 excludes the empty navigation item when collecting EPUB page breaks.
+    "ebooklib>=0.20",
     # LaTeX -> MathML for braille. The canonical HTML stores LaTeX because
     # MathJax renders it in the browser; braille transcription happens
     # server-side with no browser, and liblouisutdml reads MathML.
@@ -129,7 +130,7 @@ exclude_lines = [
 ]
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py313"
 line-length = 120
 src = ["connector", "tests"]
 
@@ -145,7 +146,7 @@ ignore = []
 "connector/canvas/alt_formats.py" = ["E501"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.13"
 packages = ["connector"]
 explicit_package_bases = true
 # Mirrors the source fork's posture for the ported modules. ``strict`` is

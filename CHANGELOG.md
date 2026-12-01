@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+<<<<<<< HEAD
 ### Fixed
+
+- Restore the Docker base image to Python 3.11 and prevent Dependabot from
+  proposing Python 3.12 or newer for that image.
+=======
+### Fixed: EPUB downloads and Python compatibility
+
+- EPUB generation no longer patches EbookLib's private parser, which is
+  not exported by EbookLib 0.21. Require EbookLib 0.20 or newer for its
+  navigation-item fix, retaining the table of contents and page list.
+- Require Python 3.13, dropping Python 3.11 and 3.12 support. Docker, CI,
+  linting and type checking target 3.13; keep Dependabot's Docker updates
+  within that supported version.
+>>>>>>> 02c9cd8 (EPUB tests fail: ebooklib.epub has no attribute parse_html_string after Python 3.15 update)
+
+  ### Fixed
 
 - Restore the Docker base image to Python 3.11 and prevent Dependabot from
   proposing Python 3.12 or newer for that image.
