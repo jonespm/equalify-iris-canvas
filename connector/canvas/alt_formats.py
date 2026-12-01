@@ -28,7 +28,6 @@ import io
 import logging
 import os
 import re
-import threading
 import time
 import uuid
 
@@ -39,7 +38,6 @@ logger = logging.getLogger(__name__)
 
 _MATHML_RE = re.compile(r"<math[\s>]", re.IGNORECASE)
 _H1_RE = re.compile(r"<h1[\s>][\s\S]*?</h1>", re.IGNORECASE)
-_EPUB_PATCH_LOCK = threading.Lock()
 _TAGS_RE = re.compile(r"<[^>]+>")
 
 
@@ -241,44 +239,6 @@ def render_epub(rendered: RenderedPage) -> bytes:
             "ebooklib is not installed; add 'ebooklib' to dependencies"
         ) from exc
 
-    # ebooklib >=0.18 (with lxml >=5) crashes on write: ``_get_nav`` runs
-    # ``get_pages()`` over EVERY document item to build the EPUB3 page-list,
-    # including the Nav/NCX items whose body is still empty at that point.
-    # ``lxml.html.document_fromstring("")`` then raises "Document is empty",
-    # surfacing as a 500 on the alt-format endpoint. Wrap ebooklib's
-    # ``parse_html_string`` so an empty/whitespace body parses to an empty
-    # document instead of throwing. ``ebooklib.epub`` imported the function
-    # by name, so that is the name to patch (patching ``ebooklib.utils``
-    # alone changes nothing). Restored in ``finally`` so the patch is
-    # scoped to this call and never leaks to other ebooklib users; the lock
-    # keeps two renders in worker threads from saving each other's patch as
-    # the original.
-    with _EPUB_PATCH_LOCK:
-        return _render_epub_patched(epub, rendered)
-
-
-def _render_epub_patched(epub, rendered: RenderedPage) -> bytes:
-    _orig_parse = epub.parse_html_string
-
-    def _safe_parse(s):
-        is_empty = (
-            s is None
-            or (isinstance(s, (bytes, bytearray)) and not s.strip())
-            or (isinstance(s, str) and not s.strip())
-        )
-        if is_empty:
-            from lxml import html as _lh
-            return _lh.fromstring("<html><body></body></html>")
-        return _orig_parse(s)
-
-    epub.parse_html_string = _safe_parse
-    try:
-        return _build_epub(epub, rendered)
-    finally:
-        epub.parse_html_string = _orig_parse
-
-
-def _build_epub(epub, rendered: RenderedPage) -> bytes:
     title, heading = document_heading(rendered)
     book = epub.EpubBook()
     book.set_identifier(f"accessible-document-{uuid.uuid4()}")

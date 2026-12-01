@@ -36,7 +36,7 @@ dependencies = [
     # The "Markdown" alt format, which Iris (HTML-native) no longer supplies.
     "markdownify>=0.13",
     # Alt-format generators
-    "ebooklib>=0.18",
+    "ebooklib>=0.21",
     # LaTeX -> MathML for braille. The canonical HTML stores LaTeX because
     # MathJax renders it in the browser; braille transcription happens
     # server-side with no browser, and liblouisutdml reads MathML.
