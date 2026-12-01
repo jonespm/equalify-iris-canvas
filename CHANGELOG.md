@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Restore the Docker base image to Python 3.11 and prevent Dependabot from
   proposing Python 3.12 or newer for that image.
+- Fix ePub downloads with EbookLib 0.21 by removing an unnecessary patch
+  of an internal parser. The minimum EbookLib version is now 0.21.
+- Include Iris print-page markers in ePub page-list navigation.
 
 ### Changed: new name and repository
 
@@ -130,9 +133,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Braille.
 - **ePub downloads had an empty chapter.** ebooklib refused the chapter
   text (it began with an XML declaration naming an encoding) and wrote the
-  chapter as an empty file, so every ePub was blank. The workaround meant to
-  protect ePub writing patched a name ebooklib no longer reads; it now
-  patches the one it does.
+  chapter as an empty file, so every ePub was blank. An unnecessary parser
+  workaround also broke downloads with EbookLib 0.21; it has been removed.
 - **Plain text and Markdown downloads** are now attachments: the menu's
   links pointed at the connector, another site than Canvas, where browsers
   ignore a link's `download` attribute, so the Canvas tab was replaced by

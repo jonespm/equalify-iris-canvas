@@ -3,12 +3,16 @@ sanitizer, and the alt formats that cannot read MathML themselves."""
 
 from __future__ import annotations
 
+import io
 import time
+import zipfile
+from xml.etree import ElementTree
 
 from connector.canvas.alt_formats import (
     has_math_content,
     html_full_document,
     html_to_plain_text,
+    render_epub,
 )
 from connector.canvas.braille import build_blocks
 from connector.canvas.iris_notes import format_pages, notes_for_job
@@ -66,6 +70,49 @@ def test_sanitizer_keeps_iris_markup():
     assert 'href="tel:+15105551212"' in clean
     assert "javascript:" not in clean
     assert 'class="iris-image-description"' in clean
+
+
+def test_epub_page_list_links_to_sanitized_iris_pagebreaks():
+    page = render_html_body(MATH_BODY, title="Kinematics")
+    page.html = sanitize_html(page.html)
+    with zipfile.ZipFile(io.BytesIO(render_epub(page))) as book:
+        chapter = ElementTree.fromstring(book.read("EPUB/content.xhtml"))
+        nav = ElementTree.fromstring(book.read("EPUB/nav.xhtml"))
+
+    xhtml = "{http://www.w3.org/1999/xhtml}"
+    epub_type = "{http://www.idpf.org/2007/ops}type"
+    marker = chapter.find(f".//{xhtml}hr[@id='page-214']")
+    assert marker is not None and marker.get(epub_type) == "pagebreak"
+    math = chapter.find(".//{*}math")
+    assert math is not None and math.get("alttext") == "v t"
+    page_list = nav.find(f".//{xhtml}nav[@{epub_type}='page-list']")
+    assert page_list is not None
+    link = page_list.find(f".//{xhtml}a")
+    assert link is not None and link.get("href") == "content.xhtml#page-214"
+    assert link.text == "Page 214"
+
+
+def test_epub_pagebreaks_without_ids_get_unique_targets():
+    page = RenderedPage(title="Document", html=sanitize_html(
+        '<p id="epub-page-1">Text</p><hr>'
+        '<hr role="doc-pagebreak" aria-label="Page 2">'
+        '<hr role="doc-pagebreak" aria-label="Page 3">'
+    ))
+    with zipfile.ZipFile(io.BytesIO(render_epub(page))) as book:
+        chapter = ElementTree.fromstring(book.read("EPUB/content.xhtml"))
+        nav = ElementTree.fromstring(book.read("EPUB/nav.xhtml"))
+
+    xhtml = "{http://www.w3.org/1999/xhtml}"
+    epub_type = "{http://www.idpf.org/2007/ops}type"
+    markers = chapter.findall(f".//{xhtml}hr")
+    assert markers[0].get(epub_type) is None
+    assert [marker.get("id") for marker in markers[1:]] == ["epub-page-2", "epub-page-3"]
+    page_list = nav.find(f".//{xhtml}nav[@{epub_type}='page-list']")
+    assert page_list is not None
+    assert [(link.get("href"), link.text) for link in page_list.findall(f".//{xhtml}a")] == [
+        ("content.xhtml#epub-page-2", "Page 2"),
+        ("content.xhtml#epub-page-3", "Page 3"),
+    ]
 
 
 def test_plain_text_reads_maths_as_latex():

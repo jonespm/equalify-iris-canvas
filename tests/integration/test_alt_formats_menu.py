@@ -25,6 +25,7 @@ import json
 import re
 import time
 import zipfile
+from xml.etree import ElementTree
 
 import httpx
 import pytest
@@ -161,6 +162,28 @@ def test_epub_holds_the_document(client, instructor_session, redis_client):
     assert "Distance is speed times time." in chapter
     assert len(re.findall(r"<h1[\s>]", chapter)) == 1
     assert "Week 3: Kinematics" in opf  # the book's title is the document's
+
+
+@pytest.mark.integration
+def test_epub_page_list_links_to_iris_pagebreak(client, instructor_session, redis_client):
+    _plant(redis_client, instructor_session["course_id"])
+    _run(put_iris_body(
+        redis_client, "job-iris-1",
+        '<h1>Reading</h1><hr role="doc-pagebreak" aria-label="Page 214" id="page-214"><p>Text</p>',
+    ))
+    resp = client.get("/canvas/panorama/alt/job-iris-1/epub")
+    assert resp.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(resp.content)) as book:
+        chapter = ElementTree.fromstring(book.read("EPUB/content.xhtml"))
+        nav = ElementTree.fromstring(book.read("EPUB/nav.xhtml"))
+    xhtml = "{http://www.w3.org/1999/xhtml}"
+    epub_type = "{http://www.idpf.org/2007/ops}type"
+    marker = chapter.find(f".//{xhtml}hr[@id='page-214']")
+    assert marker is not None and marker.get(epub_type) == "pagebreak"
+    page_list = nav.find(f".//{xhtml}nav[@{epub_type}='page-list']")
+    assert page_list is not None
+    link = page_list.find(f".//{xhtml}a")
+    assert link is not None and (link.get("href"), link.text) == ("content.xhtml#page-214", "Page 214")
 
 
 @pytest.mark.integration
