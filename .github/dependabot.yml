@@ -55,10 +55,14 @@ updates:
       prefix: ci(deps)
       include: scope
 
-  # Docker base image bumps. Pin in the Dockerfile to ``FROM
-  # python:3.11-slim`` so Dependabot can suggest digest-pinned updates.
+  # Keep the Python base image on 3.11 while allowing updates within that
+  # series. This also excludes security updates that require Python >=3.12.
   - package-ecosystem: docker
     directory: /
+    ignore:
+      - dependency-name: python
+        versions:
+          - ">= 3.12"
     schedule:
       interval: weekly
       day: monday

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Restore the Docker base image to Python 3.11 and prevent Dependabot from
+  proposing Python 3.12 or newer for that image.
+
 ### Changed: new name and repository
 
 - **The project is now `equalify-iris-canvas`, "Equalify Iris for Canvas"**,
