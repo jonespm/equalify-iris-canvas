@@ -28,7 +28,6 @@ import io
 import logging
 import os
 import re
-import threading
 import time
 import uuid
 
@@ -39,7 +38,6 @@ logger = logging.getLogger(__name__)
 
 _MATHML_RE = re.compile(r"<math[\s>]", re.IGNORECASE)
 _H1_RE = re.compile(r"<h1[\s>][\s\S]*?</h1>", re.IGNORECASE)
-_EPUB_PATCH_LOCK = threading.Lock()
 _TAGS_RE = re.compile(r"<[^>]+>")
 
 
@@ -232,6 +230,29 @@ def html_to_plain_text(rendered: RenderedPage) -> str:
     return text
 
 
+def _epub_pagebreaks(body: str) -> str:
+    if "doc-pagebreak" not in body:
+        return body
+
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(body, "html.parser")
+    used_ids = {str(tag["id"]) for tag in soup.find_all(id=True)}
+    index = 1
+    for marker in soup.find_all(role="doc-pagebreak"):
+        types = str(marker.get("epub:type") or "").split()
+        if "pagebreak" not in types:
+            marker["epub:type"] = " ".join([*types, "pagebreak"])
+        if not marker.get("id"):
+            while f"epub-page-{index}" in used_ids:
+                index += 1
+            marker_id = f"epub-page-{index}"
+            marker["id"] = marker_id
+            used_ids.add(marker_id)
+            index += 1
+    return str(soup)
+
+
 def render_epub(rendered: RenderedPage) -> bytes:
     """Convert the canonical HTML into an EPUB3 file."""
     try:
@@ -241,44 +262,6 @@ def render_epub(rendered: RenderedPage) -> bytes:
             "ebooklib is not installed; add 'ebooklib' to dependencies"
         ) from exc
 
-    # ebooklib >=0.18 (with lxml >=5) crashes on write: ``_get_nav`` runs
-    # ``get_pages()`` over EVERY document item to build the EPUB3 page-list,
-    # including the Nav/NCX items whose body is still empty at that point.
-    # ``lxml.html.document_fromstring("")`` then raises "Document is empty",
-    # surfacing as a 500 on the alt-format endpoint. Wrap ebooklib's
-    # ``parse_html_string`` so an empty/whitespace body parses to an empty
-    # document instead of throwing. ``ebooklib.epub`` imported the function
-    # by name, so that is the name to patch (patching ``ebooklib.utils``
-    # alone changes nothing). Restored in ``finally`` so the patch is
-    # scoped to this call and never leaks to other ebooklib users; the lock
-    # keeps two renders in worker threads from saving each other's patch as
-    # the original.
-    with _EPUB_PATCH_LOCK:
-        return _render_epub_patched(epub, rendered)
-
-
-def _render_epub_patched(epub, rendered: RenderedPage) -> bytes:
-    _orig_parse = epub.parse_html_string
-
-    def _safe_parse(s):
-        is_empty = (
-            s is None
-            or (isinstance(s, (bytes, bytearray)) and not s.strip())
-            or (isinstance(s, str) and not s.strip())
-        )
-        if is_empty:
-            from lxml import html as _lh
-            return _lh.fromstring("<html><body></body></html>")
-        return _orig_parse(s)
-
-    epub.parse_html_string = _safe_parse
-    try:
-        return _build_epub(epub, rendered)
-    finally:
-        epub.parse_html_string = _orig_parse
-
-
-def _build_epub(epub, rendered: RenderedPage) -> bytes:
     title, heading = document_heading(rendered)
     book = epub.EpubBook()
     book.set_identifier(f"accessible-document-{uuid.uuid4()}")
@@ -299,7 +282,7 @@ def _build_epub(epub, rendered: RenderedPage) -> bytes:
     chapter.content = (
         "<html><head>"
         f"<title>{_escape(title)}</title></head>"
-        f"<body>{heading}{rendered.html}</body></html>"
+        f"<body>{heading}{_epub_pagebreaks(rendered.html)}</body></html>"
     )
     book.add_item(chapter)
     book.add_item(epub.EpubNcx())

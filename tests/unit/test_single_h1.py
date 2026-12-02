@@ -50,6 +50,24 @@ def test_epub_chapter_is_not_empty_and_has_one_h1():
     assert "Text" in chapter and _h1s(chapter) == 1
 
 
+def test_epub_empty_body_still_has_a_heading():
+    rendered = RenderedPage(title="Empty document", html="")
+    with zipfile.ZipFile(io.BytesIO(render_epub(rendered))) as book:
+        chapter = book.read("EPUB/content.xhtml").decode("utf-8")
+    assert "<h1>Empty document</h1>" in chapter
+
+
+def test_epub_retains_page_list():
+    rendered = RenderedPage(
+        title="Document",
+        html='<span epub:type="pagebreak" id="page-1" aria-label="Page 1"></span><p>Text</p>',
+    )
+    with zipfile.ZipFile(io.BytesIO(render_epub(rendered))) as book:
+        nav = book.read("EPUB/nav.xhtml").decode("utf-8")
+    assert 'epub:type="page-list"' in nav
+    assert 'content.xhtml#page-1' in nav
+
+
 def test_braille_title_line_only_when_the_body_has_no_heading():
     headings = [b for b in build_blocks(WITH_H1) if b.kind == "heading" and b.level == 1]
     assert len(headings) == 1 and "Water" in "".join(r.text for r in headings[0].runs)
