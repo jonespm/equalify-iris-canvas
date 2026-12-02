@@ -75,10 +75,10 @@ GitHub Actions publishes the container image to
 `ghcr.io/<repository-owner>/equalify-iris-canvas`. A push to `main` publishes
 a `sha-<full-commit-sha>` tag after CI passes, and updates `latest` if that
 commit is still the head of `main` when publishing begins. To publish a
-versioned image, run the **Docker build** workflow manually, select the
-desired ref, and enter a stable version such as `v1.2.3`. This publishes the
-version and SHA tags, but does not update `latest` or create a GitHub Release.
-Reusing a version tag replaces the image it points to. Docker build workflow
+versioned image, run the **Docker build and publish** workflow manually,
+select the desired ref, and enter a stable version such as `v1.2.3`. This
+publishes the version and SHA tags, but does not update `latest` or create a
+GitHub Release. Reusing a version tag replaces the image it points to. Workflow
 runs are queued one at a time; GitHub permits up to 100 pending runs.
 Deploy a tested image by digest rather than relying on a mutable tag.
 
