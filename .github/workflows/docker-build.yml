@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Image version (for example, v1.2.3)"
+        description: "Image version in YYYY.MINOR.MICRO format (for example, 2026.1.0)"
         required: true
         type: string
 
@@ -40,8 +40,8 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          if [[ ! "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || (( ${#VERSION} > 128 )); then
-            echo "::error::Version must be a stable version such as v1.2.3 (maximum 128 characters)."
+          if [[ ! "$VERSION" =~ ^[0-9]{4}\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || (( ${#VERSION} > 128 )); then
+            echo "::error::Version must be YYYY.MINOR.MICRO, such as 2026.1.0 (maximum 128 characters)."
             exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"

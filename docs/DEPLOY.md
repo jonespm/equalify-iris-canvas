@@ -76,18 +76,18 @@ GitHub Actions publishes the container image to
 a `sha-<full-commit-sha>` tag after CI passes, and updates `latest` if that
 commit is still the head of `main` when publishing begins. To publish a
 versioned image, run the **Docker build and publish** workflow manually,
-select the desired ref, and enter a stable version such as `v1.2.3`. This
-publishes the version and SHA tags, but does not update `latest` or create a
-GitHub Release. Reusing a version tag replaces the image it points to. Workflow
-runs are queued one at a time; GitHub permits up to 100 pending runs.
+select the desired ref, and enter a version in `YYYY.MINOR.MICRO` format, such
+as `2026.1.0`. The minor and micro components are non-negative integers
+without leading zeros. This publishes the version and SHA tags, but does not
+update `latest` or create a GitHub Release. Reusing a version tag replaces the
+image it points to. Workflow runs are queued one at a time; GitHub permits up
+to 100 pending runs.
 Deploy a tested image by digest rather than relying on a mutable tag.
 
-New GitHub container packages default to private. After the first publish,
-an administrator must change the package visibility to public in its settings
-if anonymous pulls are desired.
+After publishing, verify the package is public if anonymous pulls are needed.
 
 ```bash
-docker build -t equalify-iris-canvas:0.1.0 .
+docker build -t equalify-iris-canvas:2026.1.0 .
 ```
 
 The default `CMD` is `uvicorn connector.main:app --host 0.0.0.0 --port 8000`.
